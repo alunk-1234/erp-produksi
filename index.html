@@ -13322,8 +13322,22 @@ document.addEventListener('click', (e) => {
     { id: 'uang_makan_borongan', label: 'Uang Makan Borongan', unit: 'porsi/hari', personLabel: 'Tim / Rombongan', defaultPerson: '' },
   ];
 
+  function toNum(val, fallback = 0) {
+    if (val === null || val === undefined || val === '') return fallback;
+    const n = Number(val);
+    return Number.isFinite(n) ? n : fallback;
+  }
+
+  function pickPositiveNum(...vals) {
+    for (const v of vals) {
+      const n = toNum(v, 0);
+      if (n > 0) return n;
+    }
+    return 0;
+  }
+
   function formatRupiah(num) {
-    return 'Rp ' + (Number(num || 0) || 0).toLocaleString('id-ID');
+    return 'Rp ' + toNum(num, 0).toLocaleString('id-ID');
   }
 
   function escapeHtml(str) {
@@ -13367,7 +13381,7 @@ document.addEventListener('click', (e) => {
   function formatSizesObj(sizes) {
     if (!sizes || typeof sizes !== 'object') return '';
     return Object.entries(sizes)
-      .map(([k, v]) => [String(k).trim(), Number(v || 0) || 0])
+      .map(([k, v]) => [String(k).trim(), toNum(v, 0)])
       .filter(([, q]) => q > 0)
       .map(([k, q]) => `${k}:${q}`)
       .join(', ');
@@ -13454,7 +13468,7 @@ document.addEventListener('click', (e) => {
       rec?.contact ||
       '';
 
-    const rate = Number(rec?.rate ?? rec?.defaultRate ?? 0) || 0;
+    const rate = pickPositiveNum(rec?.rate, rec?.defaultRate);
 
     return { bank, address, rate };
   }
@@ -13507,14 +13521,14 @@ document.addEventListener('click', (e) => {
     data.cuttings.forEach((c) => {
       const tgl = toDateOnly(c?.date || c?.createdAt, today);
       if (!inRange(tgl)) return;
-      const person = c?.user || c?.operator || defaultCuttingPerson;
+      const person = String(c?.user || c?.operator || defaultCuttingPerson).trim();
       const sumSizes =
         c?.sizes && typeof c.sizes === 'object'
-          ? Object.values(c.sizes).reduce((acc, q) => acc + (Number(q || 0) || 0), 0)
+          ? Object.values(c.sizes).reduce((acc, q) => acc + toNum(q, 0), 0)
           : 0;
-      const qty = Number(c?.totalPcs ?? sumSizes ?? c?.qty ?? 0) || 0;
+      const qty = pickPositiveNum(c?.totalPcs, sumSizes, c?.qty);
       const info = findPersonInfo(data.vendors, data.employees, person, 'cutting');
-      const rate = Number(c?.rate ?? c?.price ?? 0) || info.rate;
+      const rate = pickPositiveNum(c?.rate, c?.price, info.rate);
 
       const sh = ensureSheet('cutting_borongan', person);
       sh.rows.push({
@@ -13532,12 +13546,12 @@ document.addEventListener('click', (e) => {
       const tgl = toDateOnly(vf?.date || vf?.createdAt, today);
       if (!inRange(tgl)) return;
       const job = String(vf?.jobType || '').toUpperCase();
-      const qty = Number(vf?.qty ?? 0) || 0;
+      const qty = toNum(vf?.qty, 0);
       const vendorName = String(vf?.vendor || '').trim();
 
       if (job.includes('SABLON')) {
         const info = findPersonInfo(data.vendors, data.employees, vendorName, 'sablon');
-        const rate = Number(vf?.rate ?? 0) || info.rate;
+        const rate = pickPositiveNum(vf?.rate, info.rate);
         const sh = ensureSheet('vendor_sablon', vendorName || 'Vendor Sablon');
         sh.rows.push({
           tgl,
@@ -13550,7 +13564,7 @@ document.addEventListener('click', (e) => {
         });
       } else if (job.includes('JAHIT') || job.includes('CMT')) {
         const info = findPersonInfo(data.vendors, data.employees, vendorName, 'jahit');
-        const rate = Number(vf?.rate ?? 0) || info.rate;
+        const rate = pickPositiveNum(vf?.rate, info.rate);
         const sh = ensureSheet('vendor_jahit', vendorName || 'Vendor Jahit');
         sh.rows.push({
           tgl,
@@ -13568,7 +13582,7 @@ document.addEventListener('click', (e) => {
       const tgl = toDateOnly(qs?.date || qs?.createdAt, today);
       if (!inRange(tgl)) return;
       const stageText = String(qs?.stage || qs?.type || qs?.flow || '').toLowerCase();
-      const qty = Number(qs?.qty ?? qs?.totalPcs ?? qs?.qtyPass ?? 0) || 0;
+      const qty = pickPositiveNum(qs?.qty, qs?.totalPcs, qs?.qtyPass);
       const person = String(qs?.qcName || qs?.operator || qs?.pic || qs?.vendor || '').trim();
 
       if (stageText.includes('steam')) {
@@ -13580,7 +13594,7 @@ document.addEventListener('click', (e) => {
           size: formatSizesObj(qs?.sizes),
           artikel: qs?.article || '',
           qty,
-          rate: Number(qs?.rate ?? 0) || info.rate,
+          rate: pickPositiveNum(qs?.rate, info.rate),
           potongan: 0,
         });
       } else {
@@ -13592,7 +13606,7 @@ document.addEventListener('click', (e) => {
           size: formatSizesObj(qs?.sizes),
           artikel: qs?.article || '',
           qty,
-          rate: Number(qs?.rate ?? 0) || info.rate,
+          rate: pickPositiveNum(qs?.rate, info.rate),
           potongan: 0,
         });
       }
@@ -13602,10 +13616,11 @@ document.addEventListener('click', (e) => {
       const tgl = toDateOnly(pr?.date || pr?.createdAt, today);
       if (!inRange(tgl)) return;
       const flowText = String(pr?.flow || pr?.stage || '').toLowerCase();
-      const qty = Number(pr?.qty ?? 0) || 0;
+      const qty = toNum(pr?.qty, 0);
       const person = String(pr?.qcName || pr?.operator || '').trim();
 
       if (flowText.includes('steam')) {
+        const info = findPersonInfo(data.vendors, data.employees, person, 'steam');
         const sh = ensureSheet('steam_borongan', person || 'Steam Borongan');
         sh.rows.push({
           tgl,
@@ -13613,10 +13628,11 @@ document.addEventListener('click', (e) => {
           size: formatSizesObj(pr?.sizes),
           artikel: pr?.article || '',
           qty,
-          rate: 0,
+          rate: pickPositiveNum(pr?.rate, info.rate),
           potongan: 0,
         });
       } else if (flowText.includes('qc') || flowText.includes('sortir')) {
+        const info = findPersonInfo(data.vendors, data.employees, person, 'qc');
         const sh = ensureSheet('qc_borongan', person || 'Petugas QC');
         sh.rows.push({
           tgl,
@@ -13624,7 +13640,7 @@ document.addEventListener('click', (e) => {
           size: formatSizesObj(pr?.sizes),
           artikel: pr?.article || '',
           qty,
-          rate: 0,
+          rate: pickPositiveNum(pr?.rate, info.rate),
           potongan: 0,
         });
       }
