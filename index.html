@@ -17204,5 +17204,85 @@ document.addEventListener('click', (e) => {
   setInterval(perbaruiStatusKoneksi, 500);
 })();
 </script>
+
+<script>
+    // Konfigurasi dasar izin (untuk tahap awal / uji coba; untuk keamanan tinggi gunakan Supabase Auth / role server)
+    const IZIN_HAPUS_PRODUKSI_LINE = {
+      allowedRoles: ['admin', 'supervisor'], // sesuaikan dengan role aktif user di aplikasi
+      pinWajib: '3230',                      // ganti sesuai PIN internal tim kamu
+      requirePin: true
+    };
+
+    function cekHakAksesHapus() {
+      const currentRole = (window.currentUserRole || 'operator').toLowerCase();
+
+      if (!IZIN_HAPUS_PRODUKSI_LINE.allowedRoles.includes(currentRole)) {
+        alert('Akses ditolak: fitur hapus di Produksi Line hanya untuk Admin/Supervisor.');
+        return false;
+      }
+
+      if (IZIN_HAPUS_PRODUKSI_LINE.requirePin) {
+        const inputPin = prompt('Masukkan PIN otorisasi hapus data Produksi Line:');
+        if (inputPin === null) return false;
+        if (inputPin.trim() !== IZIN_HAPUS_PRODUKSI_LINE.pinWajib) {
+          alert('PIN salah. Penghapusan dibatalkan.');
+          return false;
+        }
+      }
+
+      return true;
+    }
+
+    async function handleHapusProduksiLine(id, batchCode = '-', lineName = '-', qty = 0) {
+      try {
+        if (!cekHakAksesHapus()) return;
+
+        const yakin = confirm(
+          `Konfirmasi Hapus Data Produksi Line:\n` +
+          `• ID: ${id}\n` +
+          `• Batch: ${batchCode}\n` +
+          `• Line: ${lineName}\n` +
+          `• Qty: ${qty}\n\n` +
+          `Lanjutkan menghapus data ini?`
+        );
+        if (!yakin) return;
+
+        const alasan = prompt('Catatan / alasan hapus (opsional):', 'Koreksi input produksi line') || 'Hapus data produksi line';
+        const actor = window.currentUserName || window.currentUserRole || 'admin';
+
+        const db = window.supabaseClient || window.supabase;
+        if (!db) {
+          alert('Koneksi Supabase belum siap.');
+          return;
+        }
+
+        const { data, error } = await db.rpc('rpc_hapus_produksi_line', {
+          p_id: id,
+          p_actor: actor,
+          p_reason: alasan
+        });
+
+        if (error) {
+          console.error('Error RPC hapus produksi line:', error);
+          alert('Gagal menghapus data: ' + error.message);
+          return;
+        }
+
+        if (data && data.ok === false) {
+          alert(data.message || 'Penghapusan tidak dapat diproses.');
+          return;
+        }
+
+        alert('Data Produksi Line berhasil dihapus.');
+
+        if (typeof loadProduksiLine === 'function') await loadProduksiLine();
+        if (typeof loadStockProduksi === 'function') await loadStockProduksi();
+        if (typeof refreshDashboard === 'function') await refreshDashboard();
+      } catch (err) {
+        console.error('Terjadi kesalahan saat hapus data:', err);
+        alert('Terjadi kesalahan sistem saat menghapus data.');
+      }
+    }
+  </script>
 </body>
 </html>
