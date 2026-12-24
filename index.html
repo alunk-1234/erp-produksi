@@ -24,6 +24,8 @@
     }
     .small-cloud-save:hover { background: #ccfbf1; }
     .small-cloud-save:disabled { cursor: wait; opacity: 0.6; }
+    body.erp-launchpad #main-nav,
+    body.erp-launchpad #erp-mirror-nav-bar { display: none !important; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
@@ -56,12 +58,6 @@
           </button>
           <button type="button" data-nav="purchase" class="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700 hover:bg-slate-200">
             Purchase
-          </button>
-          <button type="button" data-nav="management-project" class="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700 hover:bg-slate-200">
-            Management Project
-          </button>
-          <button type="button" data-nav="bom" class="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700 hover:bg-slate-200">
-            BOM
           </button>
           <button type="button" data-nav="inventory-control" class="rounded-lg bg-slate-100 px-3 py-1.5 text-slate-700 hover:bg-slate-200">
             Inventory Control
@@ -141,6 +137,7 @@
 
       const ROUTE_LABELS = {
         dashboard: 'Dashboard',
+        manufacturing: 'Manufacturing',
         master: 'Data Master',
         'bahan-baku': 'Bahan Baku',
         'gudang-produksi': 'Gudang Produksi',
@@ -495,13 +492,20 @@
           else renderDashboardView();
           return;
         }
+        if (routeKey === 'manufacturing') {
+          renderDashboardView();
+          return;
+        }
+        if (routeKey === 'management-project' && typeof window.renderManagementProjectView === 'function') {
+          window.renderManagementProjectView(true);
+          return;
+        }
 
         const routeRenderers = {
           master: window.renderMasterContent || window.renderMasterView,
           'bahan-baku': window.renderBahanBakuView,
           'gudang-produksi': window.renderProductionWarehouseView,
           purchase: window.renderProductionPurchaseView,
-          'management-project': window.renderManagementProjectView,
           bom: window.renderBomView,
           'inventory-control': window.renderInventoryControlView,
           procurement: window.renderProcurementView,
@@ -581,6 +585,7 @@
         }
         window._navBlockedTime = null;
         window.ERPState.activeRoute = routeKey;
+        document.body.classList.toggle('erp-launchpad', routeKey === 'dashboard');
         window.ERPState.isSyncing = false;
         window.ERPState.isFillingForm = false;
         if (submenuProduksi) submenuProduksi.classList.add('hidden');
@@ -633,7 +638,19 @@
       });
 
       window.addEventListener('DOMContentLoaded', () => {
-        window.navigateErp(window.ERPState.activeRoute || 'dashboard');
+        const routeFromHash = window.location.hash.slice(1);
+        const initialRoute = Object.prototype.hasOwnProperty.call(ROUTE_LABELS, routeFromHash)
+          ? routeFromHash
+          : window.ERPState.activeRoute || 'dashboard';
+        window.navigateErp(initialRoute, true);
+      });
+
+      window.addEventListener('hashchange', () => {
+        const routeFromHash = window.location.hash.slice(1);
+        if (!Object.prototype.hasOwnProperty.call(ROUTE_LABELS, routeFromHash)) return;
+        if (window.navigateErp(routeFromHash) === false) {
+          history.replaceState(null, '', `#${encodeURIComponent(window.ERPState.activeRoute)}`);
+        }
       });
     })();
 
@@ -1921,7 +1938,7 @@
     const activeNotices = projects.filter((item) => item.statusNote || item.riskNote || item.alertNotes?.length).length;
     const role = getWorkspaceRole();
     const cards = [
-      ['Manufacturing', manufactureCount, 'Produksi eksisting', 'bg-teal-50', 'border-teal-100', 'wip-produksi', 'Pantau WIP produksi'],
+      ['Manufacturing', manufactureCount, 'Produksi eksisting', 'bg-teal-50', 'border-teal-100', 'manufacturing', 'Dashboard dan menu operasional produksi'],
       ['Management Project', projects.length, 'Batch, milestone & lead time', 'bg-orange-50', 'border-orange-100', 'management-project', 'Kanban dan detail proyek'],
       ['BOM', state.projectBoms.length, 'Material & near-zero variance', 'bg-amber-50', 'border-amber-100', 'bom', 'Bill of Materials'],
       ['Inventory Control', state.inventoryProjection.length, 'Stok, 4-key, ROP', 'bg-sky-50', 'border-sky-100', 'inventory-control', 'Stok dan import CSV'],
@@ -1993,9 +2010,10 @@
     applyRoleGuard(container);
   }
 
-  function renderManagementProjectView() {
+  function renderManagementProjectView(fromNavigation) {
     const container = document.getElementById('app-view');
     if (!container) return;
+    if (fromNavigation) activeProjectId = '';
     const projects = getProjectCards();
     const brands = [...new Set(projects.map((item) => item.brand).filter((brand) => brand && brand !== '-'))];
     const visible = projects.filter((item) => {
@@ -2592,14 +2610,6 @@
     const appView = document.getElementById('app-view');
     if (appView && window.MutationObserver) {
       new MutationObserver(() => applyRoleGuard(appView)).observe(appView, { childList: true, subtree: true });
-    }
-    const routeFromHash = window.location.hash.slice(1);
-    if (routeFromHash && routeFromHash in {
-      dashboard: true, 'management-project': true, bom: true,
-      'inventory-control': true, procurement: true, 'chat-divisi': true,
-      'gudang-produksi': true, purchase: true, 'wip-produksi': true,
-    }) {
-      window.navigateErp?.(routeFromHash, true);
     }
   });
 
