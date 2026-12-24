@@ -5,7 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ERP Produksi — Dashboard &amp; Alur Utama</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./dist/tailwind.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    window.__ERP_SUPABASE_READY__ = !!(window.supabase && typeof window.supabase.createClient === 'function');
+  </script>
   <style id="erp-multi-app-layout">
     .small-cloud-save {
       display: inline-flex;
@@ -18363,7 +18367,6 @@ function renderMasterTabContent(master, tab, brandOptions) {
 })();
 </script>
 
-<script src="./vendor/supabase.js"></script>
 <script>
 (() => {
   if (window.__ERP_SUPABASE_AUTH_ROLE_LOADED__) return;
