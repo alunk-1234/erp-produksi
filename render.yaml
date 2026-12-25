@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: erp-produksi-staging
+    runtime: python
+    branch: feature/python-backend-foundation
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
+    autoDeployTrigger: off
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.16
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
