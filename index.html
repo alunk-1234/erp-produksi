@@ -19992,19 +19992,6 @@ function renderMasterTabContent(master, tab, brandOptions) {
       }
 
       window.dispatchEvent(new CustomEvent('erp:supabase-pulled'));
-
-      if (typeof window.renderMasterContent === 'function' && document.getElementById('app-view')) {
-        window.renderMasterContent(true);
-      } else if (
-        typeof renderMasterView === 'function' &&
-        document.querySelector(
-          '[data-master-tab], #form-master-brand, #form-master-vendor, #form-master-article, #form-master-defect'
-        )
-      ) {
-        renderMasterView();
-      } else if (typeof window.renderAll === 'function') {
-        window.renderAll();
-      }
     } finally {
       setTimeout(() => {
         isApplyingRemote = false;
