@@ -26,8 +26,12 @@
     }
     .small-cloud-save:hover { background: #ccfbf1; }
     .small-cloud-save:disabled { cursor: wait; opacity: 0.6; }
-    body.erp-launchpad #main-nav,
-    body.erp-launchpad #erp-mirror-nav-bar { display: none !important; }
+    body:not(.erp-manufacture) #main-nav,
+    body:not(.erp-manufacture) #erp-mirror-nav-bar,
+    body:not(.erp-manufacture) #erp-jaeger-core-widget,
+    body:not(.erp-manufacture) #erp-mirror-produksi-menu { display: none !important; }
+    body.erp-launchpad #erp-global-launchpad,
+    body.erp-manufacture #erp-global-launchpad { display: none; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
@@ -45,6 +49,7 @@
           </div>
         </div>
 
+        <button id="erp-global-launchpad" type="button" data-overview-route="dashboard" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700">Launchpad</button>
         <nav id="main-nav" class="flex flex-wrap items-center gap-1.5 text-xs font-semibold">
           <button type="button" data-nav="dashboard" class="rounded-lg bg-teal-700 px-3 py-1.5 text-white">
             Dashboard
@@ -593,6 +598,12 @@
         window._navBlockedTime = null;
         window.ERPState.activeRoute = routeKey;
         document.body.classList.toggle('erp-launchpad', routeKey === 'dashboard');
+        document.body.classList.toggle('erp-manufacture', [
+          'manufacturing', 'master', 'bahan-baku', 'gudang-produksi', 'purchase',
+          'line-cutting', 'cmt-out', 'cmt-in', 'line-sortir', 'line-qc',
+          'line-steam', 'line-qc-pass', 'wip-produksi', 'kirim-client',
+        ].includes(routeKey));
+        document.getElementById('erp-mirror-produksi-menu')?.remove();
         window.ERPState.isSyncing = false;
         window.ERPState.isFillingForm = false;
         if (submenuProduksi) submenuProduksi.classList.add('hidden');
@@ -859,9 +870,13 @@
 
   function renderLoadError(container, error, retryRoute) {
     console.error('Gagal memuat data Gudang Produksi/Purchase dari Supabase:', error);
+    const needsLogin = error?.code === '42501' && !window.erpAuthState?.user;
+    const deniedForAccount = error?.code === '42501' && Boolean(window.erpAuthState?.user);
     container.innerHTML = `<section class="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
       <h2 class="font-bold">Data Supabase belum dapat dimuat</h2>
       <p class="mt-1 text-xs">${esc(error?.message || 'Koneksi atau migrasi database belum tersedia.')}</p>
+      ${needsLogin ? '<p class="mt-2 text-xs">Masuk dengan akun ERP Supabase untuk mengakses data ini. PIN layar tidak membuat sesi Supabase.</p><button type="button" data-production-login class="mt-3 mr-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-bold text-white">Masuk akun ERP</button>' : ''}
+      ${deniedForAccount ? '<p class="mt-2 text-xs">Akun sudah masuk, tetapi database menolak akses. Minta administrator memeriksa hak akses akun dan kebijakan tabel.</p>' : ''}
       <button type="button" data-retry-production-route="${retryRoute}" class="mt-3 rounded-lg bg-rose-700 px-3 py-2 text-xs font-bold text-white">Coba lagi</button>
     </section>`;
   }
@@ -1500,6 +1515,12 @@
   });
 
   document.addEventListener('click', (event) => {
+    if (event.target.closest('[data-production-login]')) {
+      if (typeof window.erpAuth?.openLogin === 'function') window.erpAuth.openLogin();
+      else window.alert('Klien autentikasi Supabase belum siap. Periksa koneksi dan muat ulang halaman.');
+      return;
+    }
+
     const retry = event.target.closest('[data-retry-production-route]');
     if (retry) {
       window.navigateErp(retry.dataset.retryProductionRoute, true);
@@ -18361,6 +18382,29 @@ function renderMasterTabContent(master, tab, brandOptions) {
 })();
 </script>
 
+<div id="erp-auth-modal" role="dialog" aria-modal="true" aria-labelledby="erp-auth-title"
+  style="display:none;position:fixed;inset:0;z-index:19000;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.65);">
+  <div class="w-full max-w-sm rounded-xl bg-white p-5 shadow-xl">
+    <div class="flex items-start justify-between gap-3">
+      <div>
+        <h2 id="erp-auth-title" class="text-lg font-bold text-slate-900">Masuk akun ERP</h2>
+        <p class="mt-1 text-xs text-slate-600">Gunakan email dan kata sandi akun Supabase ERP Anda.</p>
+      </div>
+      <button id="erp-auth-close-btn" type="button" aria-label="Tutup" class="rounded px-2 py-1 text-slate-600">×</button>
+    </div>
+    <form id="erp-auth-form" class="mt-4 space-y-3">
+      <label class="block text-xs font-semibold text-slate-700">Email
+        <input id="erp-auth-email" type="email" autocomplete="username" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </label>
+      <label class="block text-xs font-semibold text-slate-700">Kata sandi
+        <input id="erp-auth-password" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+      </label>
+      <p id="erp-auth-msg" role="status" aria-live="polite" class="text-xs"></p>
+      <button id="erp-auth-submit-btn" type="submit" class="w-full rounded-lg bg-teal-700 px-3 py-2 text-sm font-bold text-white">Masuk ERP</button>
+    </form>
+  </div>
+</div>
+
 <script>
 (() => {
   if (window.__ERP_SUPABASE_AUTH_ROLE_LOADED__) return;
@@ -18513,6 +18557,11 @@ function renderMasterTabContent(master, tab, brandOptions) {
     const modal = document.getElementById('erp-auth-modal');
     if (!modal) return;
     modal.style.display = show ? 'flex' : 'none';
+    if (show) document.getElementById('erp-auth-email')?.focus();
+    else {
+      const password = document.getElementById('erp-auth-password');
+      if (password) password.value = '';
+    }
   }
 
   async function loginWithEmailPassword(email, password) {
@@ -18571,7 +18620,6 @@ function renderMasterTabContent(master, tab, brandOptions) {
     if (!authState.user) {
       authState.role = 'guest';
       applyRolePermissions('guest');
-      toggleAuthModal(true);
       return;
     }
 
@@ -18616,6 +18664,12 @@ function renderMasterTabContent(master, tab, brandOptions) {
         logoutSupabase();
       });
     }
+
+    const closeBtn = document.getElementById('erp-auth-close-btn');
+    if (closeBtn && !closeBtn.dataset.bound) {
+      closeBtn.dataset.bound = 'true';
+      closeBtn.addEventListener('click', () => toggleAuthModal(false));
+    }
   }
 
   async function initSupabaseAuth() {
@@ -18645,6 +18699,10 @@ function renderMasterTabContent(master, tab, brandOptions) {
   window.erpAuth = {
     login: loginWithEmailPassword,
     logout: logoutSupabase,
+    openLogin: () => {
+      setAuthMessage('');
+      toggleAuthModal(true);
+    },
     refreshRole: async () => {
       if (!authState.user?.id) return 'guest';
       authState.role = await fetchUserRole(authState.user.id);
