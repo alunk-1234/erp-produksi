@@ -25210,143 +25210,6 @@ function renderMasterTabContent(master, tab, brandOptions) {
   if (window.__erpCuttingsRestoreV2) return;
 
   const STORAGE_KEY = 'erp_323studio_state';
-  const SEED_CUTTINGS = [
-    {
-      id: 'cut-1796271700190',
-      date: '2026-12-03',
-      tanggal: '2026-12-03',
-      tglRealtime: '2026-12-03T10:00',
-      user: '',
-      operator: '-',
-      code: 'kp-01',
-      kodePotong: 'kp-01',
-      article: 'scars',
-      artikel: 'scars',
-      lotCode: '26-1462',
-      kodeLot: '26-1462',
-      category: 'Longsleeve',
-      categoryBarang: 'Longsleeve',
-      typeSizeText: 'Huruf',
-      sizeCategory: 'Dewasa',
-      sizes: [
-        { size: 'XS', qty: 0 },
-        { size: 'S', qty: 50 },
-        { size: 'M', qty: 50 },
-        { size: 'L', qty: 0 },
-        { size: 'XL', qty: 0 },
-        { size: 'XXL', qty: 0 },
-      ],
-      rincianText: 'XS:0, S:50, M:50, L:0, XL:0, XXL:0',
-      totalPcs: 100,
-      totalQty: 100,
-      qty: 100,
-    },
-    {
-      id: 'cut_1796722781287_cyer',
-      tanggal: '2026-12-08',
-      date: '2026-12-08',
-      tglRealtime: '2026-12-08T16:38',
-      categoryBarang: 'Kaos',
-      category: 'Kaos',
-      kodePotong: '01',
-      code: '01',
-      jenisBahan: 'Body',
-      kodeLot: 'lot 01',
-      lotCode: 'lot 01',
-      kiloan: '25',
-      artikel: 'arch',
-      article: 'arch',
-      operator: 'nurul',
-      typeSize: 'Huruf',
-      sizeCategory: 'Dewasa',
-      typeSizeText: 'Huruf / Dewasa',
-      warna: 'hitam',
-      color: 'hitam',
-      sizes: [
-        { size: 'XS', qty: 20 },
-        { size: 'S', qty: 20 },
-        { size: 'M', qty: 16 },
-        { size: 'L', qty: 0 },
-        { size: 'XL', qty: 0 },
-        { size: 'XXL', qty: 0 },
-      ],
-      rincianText: 'XS:20, S:20, M:16, L:0, XL:0, XXL:0',
-      lotSummary: 'Body | Body:lot 01 (25kg)',
-      totalQty: 56,
-      totalPcs: 56,
-      qty: 56,
-    },
-    {
-      id: 'cut_1796722973702_ao60',
-      tanggal: '2026-12-08',
-      date: '2026-12-08',
-      tglRealtime: '2026-12-08T16:42',
-      categoryBarang: 'Kaos',
-      category: 'Kaos',
-      kodePotong: '001',
-      code: '001',
-      jenisBahan: 'Body',
-      kodeLot: 'lot 01',
-      lotCode: 'lot 01',
-      kiloan: '26',
-      artikel: 'arch',
-      article: 'arch',
-      operator: 'nurul',
-      typeSize: 'Huruf',
-      sizeCategory: 'Dewasa',
-      typeSizeText: 'Huruf / Dewasa',
-      warna: 'hitam',
-      color: 'hitam',
-      sizes: [
-        { size: 'XS', qty: 20 },
-        { size: 'S', qty: 20 },
-        { size: 'M', qty: 20 },
-        { size: 'L', qty: 0 },
-        { size: 'XL', qty: 0 },
-        { size: 'XXL', qty: 0 },
-      ],
-      rincianText: 'XS:20, S:20, M:20, L:0, XL:0, XXL:0',
-      lotSummary: 'Body | Body:lot 01 (26kg)',
-      totalQty: 60,
-      totalPcs: 60,
-      qty: 60,
-    },
-    {
-      id: 'cut_1796723501767_hkr7',
-      tanggal: '2026-12-08',
-      date: '2026-12-08',
-      tglRealtime: '2026-12-08T16:51',
-      categoryBarang: 'Kaos',
-      category: 'Kaos',
-      kodePotong: '01',
-      code: '01',
-      jenisBahan: 'Body',
-      kodeLot: 'lot 01',
-      lotCode: 'lot 01',
-      lotSummary: 'Body | Body:lot 01',
-      artikel: 'brt',
-      article: 'brt',
-      warna: 'hitam',
-      color: 'hitam',
-      artikelLabel: 'brt [hitam]',
-      operator: 'nurul',
-      typeSize: 'Huruf',
-      sizeCategory: 'Dewasa',
-      typeSizeText: 'Huruf / Dewasa',
-      sizes: [
-        { size: 'XS', qty: 20 },
-        { size: 'S', qty: 20 },
-        { size: 'M', qty: 20 },
-        { size: 'L', qty: 20 },
-        { size: 'XL', qty: 0 },
-        { size: 'XXL', qty: 0 },
-      ],
-      rincianText: 'XS:20, S:20, M:20, L:20, XL:0, XXL:0',
-      totalQty: 80,
-      totalPcs: 80,
-      qty: 80,
-    },
-  ];
 
   const readObj = () => {
     try {
@@ -25363,36 +25226,24 @@ function renderMasterTabContent(master, tab, brandOptions) {
     const hasCuttingsKey = Array.isArray(obj.cuttings);
     const winHasCuttings = Array.isArray(window.ERPState?.cuttings);
 
-    // Jika `cuttings` sudah berupa array (termasuk [] saat user menghapus semua data),
-    // jangan timpa dengan SEED_CUTTINGS.
     const chosen = hasCuttingsKey
       ? obj.cuttings
       : winHasCuttings
         ? window.ERPState.cuttings
-        : [...SEED_CUTTINGS];
+        : [];
 
-    if (!hasCuttingsKey) {
+    if (!hasCuttingsKey && winHasCuttings) {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...obj, cuttings: chosen }));
     }
-    if (window.ERPState && typeof window.ERPState === 'object' && !winHasCuttings) {
+    if (window.ERPState && typeof window.ERPState === 'object' && !winHasCuttings && hasCuttingsKey) {
       window.ERPState.cuttings = chosen;
     }
     return chosen;
   };
 
-  const seed = () => {
-    const obj = readObj();
-    const seeded = [...SEED_CUTTINGS];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...obj, cuttings: seeded }));
-    if (window.ERPState && typeof window.ERPState === 'object') {
-      window.ERPState.cuttings = seeded;
-    }
-    return seeded;
-  };
-
   ensureCuttings();
   window.__erpCuttingsRestoreV2 = true;
-  window.ERPCuttingsRestoreV2 = { ensureCuttings, seed };
+  window.ERPCuttingsRestoreV2 = { ensureCuttings };
 })();
 </script>
 
