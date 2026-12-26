@@ -756,26 +756,29 @@
     }[status] || status;
   }
 
-  async function loadProductionData() {
+  async function loadProductionData(scope) {
     const db = getDb();
+    const purchase = scope === 'purchase';
     const queries = await Promise.all([
       db.from('production_supply_items').select('*').order('name'),
-      db.from('production_supply_movements').select('*').order('created_at', { ascending: false }),
-      db.from('production_purchase_rabs').select('*').order('created_at', { ascending: false }),
+      purchase ? Promise.resolve({ data: [] }) : db.from('production_supply_movements').select('*').order('created_at', { ascending: false }),
+      purchase ? db.from('production_purchase_rabs').select('*').order('created_at', { ascending: false }) : Promise.resolve({ data: [] }),
       db.from('production_purchase_orders').select('*').order('created_at', { ascending: false }),
-      db.from('production_purchase_payments').select('*').order('paid_at', { ascending: false }),
-      db.from('production_vendor_invoices').select('*').order('invoice_date', { ascending: false }),
+      purchase ? db.from('production_purchase_payments').select('*').order('paid_at', { ascending: false }) : Promise.resolve({ data: [] }),
+      purchase ? db.from('production_vendor_invoices').select('*').order('invoice_date', { ascending: false }) : Promise.resolve({ data: [] }),
     ]);
     const failed = queries.find((result) => result.error);
     if (failed) throw failed.error;
 
     const state = getState();
     const [items, movements, rabs, orders, payments, invoices] = queries.map((result) => result.data || []);
+    const itemsById = new Map(items.map((item) => [item.id, item]));
+    const ordersById = new Map(orders.map((order) => [order.id, order]));
     state.productionWarehouseItems = items;
-    state.productionWarehouseMovements = movements.map((movement) => ({
+    if (!purchase) state.productionWarehouseMovements = movements.map((movement) => ({
       id: movement.id,
       itemId: movement.item_id,
-      itemName: items.find((item) => item.id === movement.item_id)?.name || '',
+      itemName: itemsById.get(movement.item_id)?.name || '',
       type: movement.movement_type,
       quantity: Number(movement.quantity),
       unit: movement.unit,
@@ -787,7 +790,7 @@
       recordedBy: movement.recorded_by,
       createdAt: movement.created_at,
     }));
-    state.purchaseRabs = rabs.map((rab) => ({
+    if (purchase) state.purchaseRabs = rabs.map((rab) => ({
       id: rab.id,
       rabNumber: rab.rab_number,
       allocation: rab.allocation,
@@ -826,11 +829,11 @@
       createdAt: order.created_at,
       createdBy: order.created_by,
     }));
-    state.productionPayments = payments.map((payment) => ({
+    if (purchase) state.productionPayments = payments.map((payment) => ({
       id: payment.id,
       paymentNumber: payment.payment_number,
       poId: payment.purchase_order_id,
-      poNumber: orders.find((order) => order.id === payment.purchase_order_id)?.po_number || '',
+      poNumber: ordersById.get(payment.purchase_order_id)?.po_number || '',
       vendor: payment.vendor,
       amount: Number(payment.amount),
       paidAt: payment.paid_at,
@@ -838,12 +841,12 @@
       reference: payment.reference,
       createdAt: payment.created_at,
     }));
-    state.vendorInvoices = invoices.map((invoice) => ({
+    if (purchase) state.vendorInvoices = invoices.map((invoice) => ({
       id: invoice.id,
       poId: invoice.purchase_order_id,
-      poNumber: orders.find((order) => order.id === invoice.purchase_order_id)?.po_number || '',
+      poNumber: ordersById.get(invoice.purchase_order_id)?.po_number || '',
       vendor: invoice.vendor,
-      batchRef: orders.find((order) => order.id === invoice.purchase_order_id)?.batch_ref || '',
+      batchRef: ordersById.get(invoice.purchase_order_id)?.batch_ref || '',
       invoiceNumber: invoice.invoice_number,
       invoiceDate: invoice.invoice_date,
       dueDate: invoice.due_date,
@@ -948,7 +951,7 @@
     const container = document.getElementById('app-view');
     if (!container) return;
     container.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-500">Memuat data gudang dari Supabase...</div>';
-    return loadProductionData().then(() => {
+    return loadProductionData('warehouse').then(() => {
       if (window.ERPState?.activeRoute === 'gudang-produksi') renderWarehouseContent(state, container);
     }).catch((error) => {
       if (window.ERPState?.activeRoute === 'gudang-produksi') renderLoadError(container, error, 'gudang-produksi');
@@ -956,9 +959,12 @@
   }
 
   function renderWarehouseContent(state, container) {
-    const balances = new Map(
-      state.productionWarehouseItems.map((item) => [item.id, stockFor(state, item.id)])
-    );
+    const balances = new Map(state.productionWarehouseItems.map((item) => [item.id, 0]));
+    state.productionWarehouseMovements.forEach((movement) => {
+      if (!balances.has(movement.itemId)) return;
+      const quantity = Number(movement.quantity) || 0;
+      balances.set(movement.itemId, balances.get(movement.itemId) + (movement.type === 'IN' ? quantity : -quantity));
+    });
     const itemRows = state.productionWarehouseItems
       .map((item) => {
         const balance = balances.get(item.id) || 0;
@@ -1268,7 +1274,7 @@
     const container = document.getElementById('app-view');
     if (!container) return;
     container.innerHTML = '<div class="rounded-xl border border-slate-200 bg-white p-5 text-xs text-slate-500">Memuat data Purchase dari Supabase...</div>';
-    return loadProductionData().then(() => {
+    return loadProductionData('purchase').then(() => {
       if (window.ERPState?.activeRoute === 'purchase') renderPurchaseContent(state, container);
     }).catch((error) => {
       if (window.ERPState?.activeRoute === 'purchase') renderLoadError(container, error, 'purchase');
@@ -1509,7 +1515,7 @@
         to: String(data.get('to') || ''),
         batch: String(data.get('batch') || '').trim(),
       };
-      renderPurchaseView();
+      renderPurchaseContent(state, document.getElementById('app-view'));
     }
   });
 
@@ -1535,7 +1541,7 @@
     if (tab) {
       const state = getState();
       state.productionPurchaseTab = tab.dataset.purchaseTab;
-      renderPurchaseView();
+      renderPurchaseContent(state, document.getElementById('app-view'));
       return;
     }
 
@@ -1543,7 +1549,7 @@
     if (clearFilter) {
       const state = getState();
       state.productionPurchaseFilter = { ...DEFAULT_PURCHASE_FILTER };
-      renderPurchaseView();
+      renderPurchaseContent(state, document.getElementById('app-view'));
       return;
     }
 
@@ -3841,6 +3847,8 @@ function renderMasterTabContent(master, tab, brandOptions) {
       0
     );
     state.rawMaterialStock = totalKg;
+
+    if (state.activeRoute !== 'manufacturing') return totalKg;
 
     const dueAlerts = state.rawMaterials
       .map((item) => {
