@@ -30,8 +30,7 @@
     body:not(.erp-manufacture) #erp-mirror-nav-bar,
     body:not(.erp-manufacture) #erp-jaeger-core-widget,
     body:not(.erp-manufacture) #erp-mirror-produksi-menu { display: none !important; }
-    body.erp-launchpad #erp-global-launchpad,
-    body.erp-manufacture #erp-global-launchpad { display: none; }
+    body.erp-launchpad #erp-global-launchpad { display: none; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
@@ -2080,7 +2079,7 @@
     const skuParts = String(activeBomContext.skuKey || '').split('|');
     container.innerHTML = `
       <div class="space-y-4">
-        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"><div class="flex items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold">BOM · Material & Variance</h2><p class="mt-1 text-xs text-slate-500">Terpisah dari Management Project; terhubung melalui batchCode dan canonical skuKey (category, warna, artikel, size).</p></div>${cloudSaveHeader('bom')}</div></section>
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"><div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold">BOM · Material & Variance</h2><p class="mt-1 text-xs text-slate-500">Terpisah dari Management Project; terhubung melalui batchCode dan canonical skuKey (category, warna, artikel, size).</p></div>${moduleHeaderActions('bom')}</div></section>
         <form id="bom-variance-form" data-role-action="bom.write" class="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 xl:grid-cols-4">
           <label class="text-xs font-semibold">Batch Code<input name="batchCode" required value="${esc(activeBomContext.batchCode)}" placeholder="Kode batch / potong" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></label>
           <label class="text-xs font-semibold">Komponen<input name="component" required placeholder="Kain body / rib / benang / trims" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"></label>
@@ -2106,13 +2105,17 @@
     return `<button type="button" data-cloud-save-header="${esc(scope)}" title="Simpan ke Supabase" aria-label="Simpan ke Supabase" class="small-cloud-save"><span>☁</span><span>✓</span></button>`;
   }
 
+  function moduleHeaderActions(scope) {
+    return `<div class="flex flex-wrap items-center gap-2">${cloudSaveHeader(scope)}<button type="button" data-overview-route="dashboard" class="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold">Launchpad</button></div>`;
+  }
+
   function renderInventoryControlView() {
     const container = document.getElementById('app-view');
     if (!container) return;
     container.innerHTML = `
       <div class="space-y-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div class="flex items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold">Inventory Control</h2><p class="mt-1 text-xs text-slate-500">Import warehouse / marketplace CSV dengan preview, SHA-256 file hash, dan canonical 4-key matcher.</p></div>${cloudSaveHeader('inventory')}</div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold">Inventory Control</h2><p class="mt-1 text-xs text-slate-500">Import warehouse / marketplace CSV dengan preview, SHA-256 file hash, dan canonical 4-key matcher.</p></div>${moduleHeaderActions('inventory')}</div>
         </section>
         <form id="inventory-import-form" data-role-action="inventory.import" class="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:grid-cols-[1fr_220px_auto]">
           <label class="text-xs font-semibold">File CSV/XLSX
@@ -2167,7 +2170,7 @@
     container.innerHTML = `
       <div class="space-y-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div class="flex items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold">Procurement</h2><p class="mt-1 text-xs text-slate-500">PR/PO garment, MOQ, lead time vendor, GRN, dan link ke ROP/BOM.</p></div>${cloudSaveHeader('procurement')}</div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold">Procurement</h2><p class="mt-1 text-xs text-slate-500">PR/PO garment, MOQ, lead time vendor, GRN, dan link ke ROP/BOM.</p></div>${moduleHeaderActions('procurement')}</div>
         </section>
         <form id="procurement-pr-form" data-role-action="procurement.write" class="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 xl:grid-cols-5">
           <div class="sm:col-span-2 xl:col-span-5 flex items-center justify-between"><h3 class="text-sm font-bold">Buat PR / PO Material</h3><button type="submit" class="small-cloud-save" title="Simpan procurement" aria-label="Simpan procurement"><span>☁</span><span>✓</span></button></div>
@@ -2191,7 +2194,7 @@
     container.innerHTML = `
       <div class="space-y-4">
         <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div class="flex items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold">Chat Antar-Divisi</h2><p class="mt-1 text-xs text-slate-500">Thread per divisi, batch, dan SKU. Audit chat tidak menggantikan approval resmi.</p></div>${cloudSaveHeader('chat')}</div>
+          <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-extrabold">Chat Antar-Divisi</h2><p class="mt-1 text-xs text-slate-500">Thread per divisi, batch, dan SKU. Audit chat tidak menggantikan approval resmi.</p></div>${moduleHeaderActions('chat')}</div>
         </section>
         <form id="chat-thread-form" data-role-action="chat.write" class="grid grid-cols-1 gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:grid-cols-[1fr_1fr_auto]">
           <input name="context" required placeholder="Divisi / Batch / SKU" class="rounded-lg border border-slate-300 px-3 py-2 text-xs" />
